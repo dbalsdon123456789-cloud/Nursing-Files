@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Endocrine Nursing Game – Multi‑Level</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #0d1117;
+    color: #fff;
+  }
+  .container {
+    max-width: 520px;
+    margin: auto;
+    padding: 20px;
+  }
+  .screen {
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+  .active {
+    display: block;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  h1 {
+    font-size: 1.8rem;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  h2 {
+    margin-top: 0;
+    font-size: 1.3rem;
+  }
+  p {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .choice-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    margin: 10px 0;
+    background: #1f6feb;
+    color: white;
+    text-align: center;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .xp-bar-container {
+    width: 100%;
+    background: #30363d;
+    border-radius: 10px;
+    margin: 10px 0 20px;
+    height: 18px;
+  }
+  .xp-bar {
+    height: 100%;
+    width: 0%;
+    background: #f1c40f;
+    border-radius: 10px;
+    transition: width 0.4s ease;
+  }
+  .header {
+    text-align: center;
+    padding: 6px 0 4px;
+    font-size: 1rem;
+    opacity: 0.85;
+  }
+  .feedback {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: #161b22;
+    border: 1px solid #30363d;
+  }
+  .score {
+    font-size: 1.5rem;
+    text-align: center;
+    margin-top: 20px;
+  }
+  .restart, .level-btn {
+    display: block;
+    text-align: center;
+    margin-top: 16px;
+    font-size: 1.1rem;
+    color: #f1c40f;
+    font-weight: bold;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  let xp = 0;
+
+  const sceneAudio = {
+    levelSelect: 'audio_level_select',
+    scene1: 'audio_scene1',
+    scene2: 'audio_scene2',
+    scene3: 'audio_scene3',
+    scene4: 'audio_scene4',
+    scene5: 'audio_scene5',
+    scene6: 'audio_scene6',
+    scene7: 'audio_scene7',
+    dka1: 'audio_dka1',
+    dka2: 'audio_dka2',
+    dka3: 'audio_dka3',
+    dka4: 'audio_dka4',
+    dka5: 'audio_dka5',
+    dka6: 'audio_dka6',
+    dka7: 'audio_dka7'
+  };
+
+  function stopAllAudio() {
+    Object.values(sceneAudio).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.pause(); el.currentTime = 0; }
+    });
+  }
+
+  function playAudioFor(screenId) {
+    stopAllAudio();
+    const audioId = sceneAudio[screenId];
+    if (audioId) {
+      const el = document.getElementById(audioId);
+      if (el) el.play().catch(() => {});
+    }
+  }
+
+  function updateXP(amount) {
+    xp += amount;
+    if (xp > 200) xp = 200;
+    document.getElementById("xpFill").style.width = (xp / 2) + "%"; // 0–200 XP → 0–100%
+  }
+
+  function go(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    window.scrollTo(0, 0);
+    playAudioFor(screenId);
+  }
+
+  function handleAnswer(isCorrect, nextScreenId, feedbackId) {
+    const fb = document.getElementById(feedbackId);
+    if (isCorrect) {
+      fb.innerHTML = "";
+      updateXP(20);
+      setTimeout(() => go(nextScreenId), 300);
+    } else {
+      fb.innerHTML = "Try again.";
+      const beep = document.getElementById('audio_error_beep');
+      if (beep) beep.play().catch(() => {});
+    }
+  }
+
+  function showFinalScore(scoreId) {
+    let message = "";
+    if (xp >= 160) {
+      message = "🟢 Excellent clinical judgment across both levels.";
+    } else if (xp >= 120) {
+      message = "🟡 Strong performance — refine a few priority decisions.";
+    } else {
+      message = "🔴 Review endocrine emergencies and priority management.";
+    }
+    document.getElementById(scoreId).innerHTML = message;
+  }
+
+  function restartGame() {
+    xp = 0;
+    document.getElementById("xpFill").style.width = "0%";
+    document.querySelectorAll('.feedback').forEach(f => f.innerHTML = "");
+    go('levelSelect');
+  }
+
+  function shuffleButtons(containerId) {
+    const container = document.getElementById(containerId);
+    const buttons = Array.from(container.children);
+    for (let i = buttons.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      container.appendChild(buttons[j]);
+    }
+  }
+
+  function initShuffles() {
+    ['q1','q2','q3','q4','q5','q6','q7','dq1','dq2','dq3','dq4','dq5','dq6','dq7']
+      .forEach(id => shuffleButtons(id));
+  }
+</script>
+</head>
+
+<body onload="initShuffles(); go('levelSelect');">
+
+<!-- AUDIO: narration placeholders + sound cues -->
+<audio id="audio_level_select" src="narration_level_select.mp3"></audio>
+
+<audio id="audio_scene1" src="narration_thyroid_1.mp3"></audio>
+<audio id="audio_scene2" src="narration_thyroid_2.mp3"></audio>
+<audio id="audio_scene3" src="narration_thyroid_3.mp3"></audio>
+<audio id="audio_scene4" src="narration_thyroid_4.mp3"></audio>
+<audio id="audio_scene5" src="narration_thyroid_5.mp3"></audio>
+<audio id="audio_scene6" src="narration_thyroid_6.mp3"></audio>
+<audio id="audio_scene7" src="narration_thyroid_7.mp3"></audio>
+
+<audio id="audio_dka1" src="narration_dka_1.mp3"></audio>
+<audio id="audio_dka2" src="narration_dka_2.mp3"></audio>
+<audio id="audio_dka3" src="narration_dka_3.mp3"></audio>
+<audio id="audio_dka4" src="narration_dka_4.mp3"></audio>
+<audio id="audio_dka5" src="narration_dka_5.mp3"></audio>
+<audio id="audio_dka6" src="narration_dka_6.mp3"></audio>
+<audio id="audio_dka7" src="narration_dka_7.mp3"></audio>
+
+<audio id="audio_error_beep" src="error_beep.mp3"></audio>
+
+<div class="container">
+
+  <div class="header">🧼 Endocrine Nursing Game – Multi‑Level</div>
+
+  <div class="xp-bar-container">
+    <div class="xp-bar" id="xpFill"></div>
+  </div>
+
+  <!-- LEVEL SELECT -->
+  <div class="screen" id="levelSelect">
+    <h1>Level Select</h1>
+    <h2>Choose a Scenario</h2>
+    <p>Work through unfolding endocrine emergencies. Your XP carries across levels.</p>
+
+    <div class="choice-btn" onclick="go('scene1')">
+      Level 1 – Post‑Thyroidectomy → Thyroid Storm
+    </div>
+
+    <div class="choice-btn" onclick="go('dka1')">
+      Level 2 – Diabetic Ketoacidosis (DKA)
+    </div>
+
+    <div class="restart" onclick="restartGame()">
+      Reset XP & Start Over
+    </div>
+  </div>
+
+  <!-- LEVEL 1: THYROID STORM (same structure as before) -->
+
+  <!-- SCENE 1 -->
+  <div class="screen" id="scene1">
+    <h1>Level 1 – Scene 1</h1>
+    <h2>PACU Arrival</h2>
+    <p><strong>Visual:</strong> Patient in PACU bed, O₂ via nasal cannula, neck dressing visible, monitor HR 92, BP 128/76.</p>
+    <p>Jordan Lee has just arrived from the OR after a total thyroidectomy.</p>
+    <p><strong>Prompt:</strong> What is your priority assessment?</p>
+
+    <div id="q1">
+      <div class="choice-btn" onclick="handleAnswer(true, 'scene2', 'fb1')">
+        Assess airway for stridor or neck swelling
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb1')">
+        Ask the patient to rate their pain
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb1')">
+        Check the IV site
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb1')">
+        Inspect the neck dressing
+      </div>
+    </div>
+
+    <div id="fb1" class="feedback"></div>
+  </div>
+
+  <!-- SCENE 2 -->
+  <div class="screen" id="scene2">
+    <h1>Level 1 – Scene 2</h1>
+    <h2>Early Warning Signs</h2>
+    <p><strong>Visual:</strong> Tingling around mouth, hand twitching, HR 110.</p>
+    <p>Jordan becomes restless and reports tingling sensations.</p>
+    <p><strong>Prompt:</strong> Which finding is most concerning?</p>
+
+    <div id="q2">
+      <div class="choice-btn" onclick="handleAnswer(true, 'scene3', 'fb2')">
+        Perioral tingling and hand twitching
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb2')">
+        Mild hoarseness
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb2')">
+        Slight restlessness
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb2')">
+        Temperature 37.9°C
+      </div>
+    </div>
+
+    <div id="fb2" class="feedback"></div>
+  </div>
+
+  <!-- SCENE 3 -->
+  <div class="screen" id="scene3">
+    <h1>Level 1 – Scene 3</h1>
+    <h2>Hypocalcemia Progression</h2>
+    <p><strong>Visual:</strong> Positive Chvostek’s and Trousseau’s signs.</p>
+    <p><strong>Prompt:</strong> What is your priority action?</p>
+
+    <div id="q3">
+      <div class="choice-btn" onclick="handleAnswer(true, 'scene4', 'fb3')">
+        Notify provider and prepare IV calcium gluconate
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb3')">
+        Encourage deep breathing
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb3')">
+        Increase IV fluids
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb3')">
+        Reassure the patient
+      </div>
+    </div>
+
+    <div id="fb3" class="feedback"></div>
+  </div>
+
+  <!-- SCENE 4 -->
+  <div class="screen" id="scene4">
+    <h1>Level 1 – Scene 4</h1>
+    <h2>Sudden Deterioration</h2>
+    <p><strong>Visual:</strong> HR 148, Temp 39.8°C, flushed, agitated.</p>
+    <p><strong>Prompt:</strong> What is happening?</p>
+
+    <div id="q4">
+      <div class="choice-btn" onclick="handleAnswer(true, 'scene5', 'fb4')">
+        Thyroid storm
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb4')">
+        Sepsis
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb4')">
+        Hypovolemic shock
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb4')">
+        Malignant hyperthermia
+      </div>
+    </div>
+
+    <div id="fb4" class="feedback"></div>
+  </div>
+
+  <!-- SCENE 5 -->
+  <div class="screen" id="scene5">
+    <h1>Level 1 – Scene 5</h1>
+    <h2>Medication Priority</h2>
+    <p><strong>Visual:</strong> Orders: Propranolol, PTU, Hydrocortisone, Acetaminophen.</p>
+    <p><strong>Prompt:</strong> Which medication should be given first?</p>
+
+    <div id="q5">
+      <div class="choice-btn" onclick="handleAnswer(true, 'scene6', 'fb5')">
+        Propranolol
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb5')">
+        PTU
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb5')">
+        Hydrocortisone
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb5')">
+        Acetaminophen
+      </div>
+    </div>
+
+    <div id="fb5" class="feedback"></div>
+  </div>
+
+  <!-- SCENE 6 -->
+  <div class="screen" id="scene6">
+    <h1>Level 1 – Scene 6</h1>
+    <h2>Next Medication</h2>
+    <p><strong>Visual:</strong> HR improving, temp still high.</p>
+    <p><strong>Prompt:</strong> Which medication is next?</p>
+
+    <div id="q6">
+      <div class="choice-btn" onclick="handleAnswer(true, 'scene7', 'fb6')">
+        PTU
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb6')">
+        Levothyroxine
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb6')">
+        Morphine
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb6')">
+        Ondansetron
+      </div>
+    </div>
+
+    <div id="fb6" class="feedback"></div>
+  </div>
+
+  <!-- SCENE 7 -->
+  <div class="screen" id="scene7">
+    <h1>Level 1 – Scene 7</h1>
+    <h2>Supportive Management</h2>
+    <p><strong>Visual:</strong> Cooling blankets, ice packs, IV fluids.</p>
+    <p><strong>Prompt:</strong> What supportive intervention is needed?</p>
+
+    <div id="q7">
+      <div class="choice-btn" onclick="handleAnswer(true, 'ending1', 'fb7')">
+        Administer hydrocortisone
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb7')">
+        Encourage oral fluids
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb7')">
+        Increase room temperature
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'fb7')">
+        Trendelenburg position
+      </div>
+    </div>
+
+    <div id="fb7" class="feedback"></div>
+  </div>
+
+  <!-- ENDING LEVEL 1 -->
+  <div class="screen" id="ending1">
+    <h1>Level 1 Complete</h1>
+    <h2>Thyroid Storm Stabilized</h2>
+    <p>Jordan’s condition improves with appropriate assessment, medication sequencing, and supportive care.</p>
+
+    <div class="level-btn" onclick="go('dka1')">
+      Continue to Level 2 – DKA
+    </div>
+
+    <div class="level-btn" onclick="go('levelSelect')">
+      Back to Level Select
+    </div>
+  </div>
+
+  <!-- LEVEL 2: DKA -->
+
+  <!-- DKA SCENE 1 -->
+  <div class="screen" id="dka1">
+    <h1>Level 2 – Scene 1</h1>
+    <h2>ED Presentation</h2>
+    <p><strong>Visual:</strong> Young adult, tachypneic, dry mucous membranes, monitor showing HR 120, BP 100/60.</p>
+    <p>Alex, 22, with type 1 diabetes, presents with nausea, vomiting, and increased urination over 2 days.</p>
+    <p><strong>Prompt:</strong> Which assessment finding is most important to obtain first?</p>
+
+    <div id="dq1">
+      <div class="choice-btn" onclick="handleAnswer(true, 'dka2', 'dfb1')">
+        Capillary blood glucose and ketones
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb1')">
+        Detailed dietary history
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb1')">
+        Family history of diabetes
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb1')">
+        Last eye exam date
+      </div>
+    </div>
+
+    <div id="dfb1" class="feedback"></div>
+  </div>
+
+  <!-- DKA SCENE 2 -->
+  <div class="screen" id="dka2">
+    <h1>Level 2 – Scene 2</h1>
+    <h2>DKA Confirmed</h2>
+    <p><strong>Visual:</strong> Lab panel: glucose 32 mmol/L, pH 7.15, positive ketones.</p>
+    <p>Labs confirm DKA. Alex is tachypneic with Kussmaul respirations and fruity breath.</p>
+    <p><strong>Prompt:</strong> What is the priority initial intervention?</p>
+
+    <div id="dq2">
+      <div class="choice-btn" onclick="handleAnswer(true, 'dka3', 'dfb2')">
+        Start IV isotonic fluid bolus
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb2')">
+        Begin IV insulin infusion immediately
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb2')">
+        Administer antiemetic
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb2')">
+        Provide oral glucose
+      </div>
+    </div>
+
+    <div id="dfb2" class="feedback"></div>
+  </div>
+
+  <!-- DKA SCENE 3 -->
+  <div class="screen" id="dka3">
+    <h1>Level 2 – Scene 3</h1>
+    <h2>Fluid Resuscitation</h2>
+    <p><strong>Visual:</strong> IV fluids running, BP improving slightly.</p>
+    <p>After fluids, Alex’s BP improves to 110/68, HR 110.</p>
+    <p><strong>Prompt:</strong> What is the next priority intervention?</p>
+
+    <div id="dq3">
+      <div class="choice-btn" onclick="handleAnswer(true, 'dka4', 'dfb3')">
+        Initiate IV insulin infusion
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb3')">
+        Restrict fluids
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb3')">
+        Administer long‑acting insulin
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb3')">
+        Start tube feeding
+      </div>
+    </div>
+
+    <div id="dfb3" class="feedback"></div>
+  </div>
+
+  <!-- DKA SCENE 4 -->
+  <div class="screen" id="dka4">
+    <h1>Level 2 – Scene 4</h1>
+    <h2>Electrolyte Management</h2>
+    <p><strong>Visual:</strong> Lab: K⁺ 3.2 mmol/L, Na⁺ 130 mmol/L.</p>
+    <p>Alex’s potassium is low. Insulin infusion is ordered.</p>
+    <p><strong>Prompt:</strong> What must be done before starting insulin?</p>
+
+    <div id="dq4">
+      <div class="choice-btn" onclick="handleAnswer(true, 'dka5', 'dfb4')">
+        Begin potassium replacement as ordered
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb4')">
+        Restrict potassium intake
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb4')">
+        Administer sodium bicarbonate first
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb4')">
+        Hold all electrolytes
+      </div>
+    </div>
+
+    <div id="dfb4" class="feedback"></div>
+  </div>
+
+  <!-- DKA SCENE 5 -->
+  <div class="screen" id="dka5">
+    <h1>Level 2 – Scene 5</h1>
+    <h2>Monitoring During Insulin Therapy</h2>
+    <p><strong>Visual:</strong> Infusion pump running insulin, bedside glucose monitor.</p>
+    <p><strong>Prompt:</strong> Which parameter requires the most frequent monitoring now?</p>
+
+    <div id="dq5">
+      <div class="choice-btn" onclick="handleAnswer(true, 'dka6', 'dfb5')">
+        Blood glucose and potassium levels
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb5')">
+        Respiratory rate only
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb5')">
+        Weight once per shift
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb5')">
+        Bowel sounds
+      </div>
+    </div>
+
+    <div id="dfb5" class="feedback"></div>
+  </div>
+
+  <!-- DKA SCENE 6 -->
+  <div class="screen" id="dka6">
+    <h1>Level 2 – Scene 6</h1>
+    <h2>Transition Phase</h2>
+    <p><strong>Visual:</strong> Glucose trending down, patient more alert.</p>
+    <p>Glucose has decreased to 12 mmol/L, anion gap is closing.</p>
+    <p><strong>Prompt:</strong> What is the best next step in management?</p>
+
+    <div id="dq6">
+      <div class="choice-btn" onclick="handleAnswer(true, 'dka7', 'dfb6')">
+        Add dextrose to IV fluids while continuing insulin
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb6')">
+        Stop insulin immediately
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb6')">
+        Switch to oral hypoglycemics
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb6')">
+        Restrict all fluids
+      </div>
+    </div>
+
+    <div id="dfb6" class="feedback"></div>
+  </div>
+
+  <!-- DKA SCENE 7 -->
+  <div class="screen" id="dka7">
+    <h1>Level 2 – Scene 7</h1>
+    <h2>Education & Discharge Planning</h2>
+    <p><strong>Visual:</strong> Nurse teaching patient with insulin pen and sick‑day rules handout.</p>
+    <p><strong>Prompt:</strong> Which teaching point is most critical to prevent future DKA?</p>
+
+    <div id="dq7">
+      <div class="choice-btn" onclick="handleAnswer(true, 'ending2', 'dfb7')">
+        Never omit insulin when ill; monitor glucose and ketones more frequently
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb7')">
+        Avoid all carbohydrates permanently
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb7')">
+        Stop checking blood glucose when feeling well
+      </div>
+      <div class="choice-btn" onclick="handleAnswer(false, '', 'dfb7')">
+        Use insulin only when glucose is above 20 mmol/L
+      </div>
+    </div>
+
+    <div id="dfb7" class="feedback"></div>
+  </div>
+
+  <!-- ENDING LEVEL 2 -->
+  <div class="screen" id="ending2">
+    <h1>Level 2 Complete</h1>
+    <h2>DKA Resolved</h2>
+    <p>Alex’s DKA is resolved with appropriate fluid, insulin, electrolyte management, and education.</p>
+
+    <div class="score" id="finalScore"></div>
+    <script>showFinalScore('finalScore');</script>
+
+    <div class="level-btn" onclick="go('levelSelect')">
+      Back to Level Select
+    </div>
+
+    <div class="restart" onclick="restartGame()">
+      Reset XP & Play Again
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
